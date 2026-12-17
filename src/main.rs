@@ -6,7 +6,12 @@ mod storage;
 mod totp;
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    // Older macOS versions pass a `-psn_<id>` process serial number to apps opened from
+    // Finder; it is not a CLI argument, so drop it to make sure the GUI still opens.
+    let args: Vec<String> = std::env::args()
+        .skip(1)
+        .filter(|a| !a.starts_with("-psn_"))
+        .collect();
 
     if !args.is_empty() {
         if !cli::handle_cli_args(&args) {

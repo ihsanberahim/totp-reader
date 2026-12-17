@@ -1,6 +1,6 @@
 # TOTP Reader (Google Authenticator Replacement for PC)
 
-A lightweight, standalone, offline Two-Factor Authentication (TOTP) application built in pure Rust. Replaces the Google Authenticator mobile app on Windows without using Node.js or Electron.
+A lightweight, standalone, offline Two-Factor Authentication (TOTP) application built in pure Rust. Replaces the Google Authenticator mobile app on Windows and macOS without using Node.js or Electron.
 
 ## ✨ Features
 
@@ -15,10 +15,10 @@ A lightweight, standalone, offline Two-Factor Authentication (TOTP) application 
   - Manual secret addition form with validation.
 - **Command Line Interface (CLI)**:
   - Print current code to stdout for terminal use or scripts.
-  - Copy directly to Windows clipboard from the command line.
+  - Copy directly to the system clipboard from the command line.
   - Live interactive terminal watch mode with countdown progress bar.
 - **Multi-Account Storage**:
-  - Saved locally in `accounts.json` (portable in current folder or `%APPDATA%\totp-reader\accounts.json`).
+  - Saved locally in `accounts.json` (portable in current folder, or `%APPDATA%\totp-reader\accounts.json` on Windows and `~/Library/Application Support/totp-reader/accounts.json` on macOS).
   - Completely offline with zero telemetry or network calls.
 
 ---
@@ -28,7 +28,7 @@ A lightweight, standalone, offline Two-Factor Authentication (TOTP) application 
 No build tools or command line knowledge required! Download the pre-compiled binary for your system directly from the [GitHub Releases](https://github.com/ihsanberahim/totp-reader/releases):
 
 - **Windows**: Download `totp-reader-windows-x86_64.zip`, extract, and launch `totp-reader.exe`.
-- **macOS**: Download `totp-reader-macos-arm64.tar.gz` (Apple Silicon M1/M2/M3) or `totp-reader-macos-x86_64.tar.gz` (Intel).
+- **macOS**: No prebuilt download yet. Build `TOTP Reader.app` from source in one command, see [Running on macOS](#-running-on-macos).
 - **Linux**: Download `totp-reader-linux-x86_64.tar.gz`.
 
 ### ⚡ 1-Click CLI & AI Agent Integration
@@ -36,6 +36,24 @@ To use `totp-reader` from your terminal or allow AI coding agents (Antigravity, 
 1. Open the app GUI.
 2. Click the **"⚡ Install CLI"** button in the header bar.
 3. The app automatically copies the binary to your user directory, registers it into your user `PATH`, and installs the AI Agent Skill (`SKILL.md`) into your global agent directories (`~/.gemini/antigravity/skills` & `~/.claude/skills`).
+   - On macOS/Linux the binary goes to `~/.local/bin`, and if that folder is not on your `PATH` yet, a line is added to your shell profile (`~/.zshrc` for zsh, the macOS default). Open a new terminal afterwards.
+
+---
+
+## 🍎 Running on macOS
+
+Requirements: the Rust toolchain (`brew install rust`, or [rustup](https://rustup.rs)).
+
+```bash
+scripts/build-macos-app.sh
+open "target/macos/TOTP Reader.app"
+```
+
+The script builds a release binary, wraps it in `target/macos/TOTP Reader.app` (ad-hoc signed), and also writes `target/macos/totp-reader-macos-<arch>.tar.gz` for sharing. Drag the app into `/Applications` to keep it.
+
+- **CLI on macOS**: click **⚡ Install CLI** in the app (or run `totp-reader --install`), then open a new terminal and use `totp-reader --code` etc. The app and the CLI share the same accounts in `~/Library/Application Support/totp-reader/`.
+- **Without the app bundle**: `cargo run --release` opens the GUI, and `cargo run --release -- --list` runs the CLI.
+- **Copied to another Mac?** The app is not notarized, so Gatekeeper blocks it on first launch. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
 ---
 
@@ -92,5 +110,6 @@ Requirements: Rust toolchain (already installed).
 
 ```powershell
 cargo test            # Runs all RFC 6238 unit tests and QR reader tests
-cargo build --release # Produces target\release\totp-reader.exe
+cargo build --release # Produces target\release\totp-reader.exe (target/release/totp-reader on macOS/Linux)
+scripts/build-macos-app.sh  # macOS only: builds target/macos/TOTP Reader.app
 ```

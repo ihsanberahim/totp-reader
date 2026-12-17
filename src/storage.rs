@@ -53,12 +53,18 @@ pub fn get_storage_path() -> PathBuf {
         }
     }
 
-    // If none exist yet: prefer beside exe if writable, else user data directory
-    if let Ok(exe_path) = std::env::current_exe() {
-        if let Some(parent) = exe_path.parent() {
-            let exe_dir_file = parent.join(STORAGE_FILE);
-            if fs::OpenOptions::new().create(true).write(true).open(&exe_dir_file).is_ok() {
-                return exe_dir_file;
+    // If none exist yet: prefer beside exe if writable, else user data directory.
+    // Not on macOS: there the exe usually sits inside an .app bundle (writing into it breaks
+    // the code signature and is lost when the app is replaced), and the GUI app and the CLI
+    // copy in ~/.local/bin must share one store, so new stores go to Application Support.
+    #[cfg(not(target_os = "macos"))]
+    {
+        if let Ok(exe_path) = std::env::current_exe() {
+            if let Some(parent) = exe_path.parent() {
+                let exe_dir_file = parent.join(STORAGE_FILE);
+                if fs::OpenOptions::new().create(true).write(true).open(&exe_dir_file).is_ok() {
+                    return exe_dir_file;
+                }
             }
         }
     }
@@ -76,6 +82,8 @@ pub fn load_accounts() -> Vec<TotpAccount> {
 
     if storage_path.exists() {
         match fs::read_to_string(&storage_path) {
+            // A freshly created (empty) store is not corrupt: treat it as no accounts.
+            Ok(content) if content.trim().is_empty() => return Vec::new(),
             Ok(content) => match serde_json::from_str::<Vec<TotpAccount>>(&content) {
                 Ok(accounts) => {
                     // Valid storage file exists! Return accounts directly (even if empty)
@@ -171,6 +179,7 @@ pub fn delete_account_by_filter(filter: &str) -> Result<Option<TotpAccount>, Str
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::totp::Algorithm;
 
     #[test]
     fn test_load_and_save_accounts() {

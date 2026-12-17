@@ -98,7 +98,7 @@ fn print_help() {
     println!("Usage:");
     println!("  totp-reader                           Launch the graphical user interface (GUI)");
     println!("  totp-reader -c, --code [filter|#]     Print the current TOTP code to stdout");
-    println!("  totp-reader --copy [filter|#]         Copy current TOTP code to Windows clipboard");
+    println!("  totp-reader --copy [filter|#]         Copy current TOTP code to the system clipboard");
     println!("  totp-reader -w, --watch [filter|#]    Live terminal countdown and TOTP display");
     println!("  totp-reader -l, --list [--json]       List all saved accounts (optional JSON output)");
     println!("  totp-reader --install                 Install CLI to User PATH & register Agent Skills");
@@ -317,7 +317,7 @@ fn paste_from_clipboard() {
         }
     };
 
-    // 1. Try reading clipboard image (e.g. from Snipping Tool / Win+Shift+S)
+    // 1. Try reading clipboard image (e.g. from Win+Shift+S on Windows, Cmd+Ctrl+Shift+4 on macOS)
     if let Ok(img) = cb.get_image() {
         println!("Detected image in clipboard ({}x{})...", img.width, img.height);
         match scan_qr_from_rgba(img.width as u32, img.height as u32, &img.bytes) {
